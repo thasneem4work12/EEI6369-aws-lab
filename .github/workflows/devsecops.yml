@@ -72,7 +72,7 @@ jobs:
             -Dsonar.qualitygate.wait=true
 
       - name: Build Docker image (tagged with commit SHA)
-        run: docker build -t $ECR_REGISTRY/$ECR_REPOSITORY:${{ github.sha }} .
+        run: docker build --provenance=false -t $ECR_REGISTRY/$ECR_REPOSITORY:${{ github.sha }} .
 
       - name: Verify non-root container user
         run: |
@@ -83,7 +83,7 @@ jobs:
       - name: Run Aquasecurity Trivy vulnerability scan
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: '933022259722.dkr.ecr.ap-south-1.amazonaws.com/eei6369-student-api:${{ github.sha }}'
+          image-ref: '${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}'
           format: 'table'
           exit-code: '1'
           ignore-unfixed: true
@@ -92,19 +92,20 @@ jobs:
 
       - name: Configure AWS Credentials
         if: github.event_name != 'pull_request'
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ vars.AWS_REGION || env.AWS_REGION }}
+          aws-region: ${{ env.AWS_REGION }}
 
       - name: Login to Amazon ECR
+        if: github.event_name != 'pull_request'
         id: login-ecr
-        uses: aws-actions/amazon-ecr-login@v2
+        uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2.2.0
 
-      - name: Tag and Push Image to Amazon ECR
-        env:
-          IMAGE_TAG: ${{ github.sha }}
+      - name: Push validated image to Amazon ECR
+        if: github.event_name != 'pull_request'
         run: |
-          docker tag $ECR_REPOSITORY:$IMAGE_TAG $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
-          docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
+          docker tag $ECR_REGISTRY/$ECR_REPOSITORY:${{ github.sha }} $ECR_REGISTRY/$ECR_REPOSITORY:latest
+          docker push $ECR_REGISTRY/$ECR_REPOSITORY:${{ github.sha }}
+          docker push $ECR_REGISTRY/$ECR_REPOSITORY:latest
