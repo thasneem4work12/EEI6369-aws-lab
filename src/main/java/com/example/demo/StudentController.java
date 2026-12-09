@@ -23,13 +23,13 @@ public class StudentController {
 
     @PostMapping
     public ResponseEntity<Student> createStudent(@RequestBody StudentRequest request) {
-        if (request.getId() == null) {
+        if (request.id() == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
-        if (repository.existsById(request.getId())) {
+        if (repository.existsById(request.id())) {
             return ResponseEntity.status(HttpStatus.CONFLICT).build();
         }
-        Student saved = repository.save(new Student(request.getId(), request.getName()));
+        Student saved = repository.save(new Student(request.id(), request.name()));
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
 
@@ -43,7 +43,7 @@ public class StudentController {
     @PutMapping("/{id}")
     public ResponseEntity<Student> updateStudent(@PathVariable("id") Long id, @RequestBody StudentRequest request) {
         return repository.findById(id).map(student -> {
-            student.setName(request.getName());
+            student.setName(request.name());
             Student updated = repository.save(student);
             return ResponseEntity.ok(updated);
         }).orElse(ResponseEntity.notFound().build());
