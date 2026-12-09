@@ -26,16 +26,16 @@ class StudentControllerTests {
 
     @Test
     void crudLifecycleWorksEndToEnd() {
-        ResponseEntity<Student> missingId = controller.createStudent(new Student(null, "No Id"));
+        ResponseEntity<Student> missingId = controller.createStudent(new StudentRequest(null, "No Id"));
         assertEquals(HttpStatus.BAD_REQUEST, missingId.getStatusCode());
 
-        ResponseEntity<Student> created = controller.createStudent(new Student(122516739L, "M.N.T.Mohamed"));
+        ResponseEntity<Student> created = controller.createStudent(new StudentRequest(122516739L, "M.N.T.Mohamed"));
         assertEquals(HttpStatus.CREATED, created.getStatusCode());
         assertNotNull(created.getBody());
         assertEquals(122516739L, created.getBody().getId());
         assertEquals("M.N.T.Mohamed", created.getBody().getName());
 
-        ResponseEntity<Student> duplicate = controller.createStudent(new Student(122516739L, "Duplicate"));
+        ResponseEntity<Student> duplicate = controller.createStudent(new StudentRequest(122516739L, "Duplicate"));
         assertEquals(HttpStatus.CONFLICT, duplicate.getStatusCode());
 
         ResponseEntity<Student> fetched = controller.getStudent(122516739L);
@@ -43,7 +43,7 @@ class StudentControllerTests {
         assertNotNull(fetched.getBody());
         assertEquals("M.N.T.Mohamed", fetched.getBody().getName());
 
-        ResponseEntity<Student> updated = controller.updateStudent(122516739L, new Student(null, "Mohamed Updated"));
+        ResponseEntity<Student> updated = controller.updateStudent(122516739L, new StudentRequest(null, "Mohamed Updated"));
         assertEquals(HttpStatus.OK, updated.getStatusCode());
         assertNotNull(updated.getBody());
         assertEquals("Mohamed Updated", updated.getBody().getName());
@@ -57,7 +57,7 @@ class StudentControllerTests {
         ResponseEntity<Void> deleteMissing = controller.deleteStudent(122516739L);
         assertEquals(HttpStatus.NOT_FOUND, deleteMissing.getStatusCode());
 
-        ResponseEntity<Student> updateMissing = controller.updateStudent(999999L, new Student(null, "Missing"));
+        ResponseEntity<Student> updateMissing = controller.updateStudent(999999L, new StudentRequest(null, "Missing"));
         assertEquals(HttpStatus.NOT_FOUND, updateMissing.getStatusCode());
     }
 }
